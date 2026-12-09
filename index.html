@@ -41,9 +41,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #combo.c0{color:var(--dim)}
 #timer{font-size:clamp(24px,3.6vw,38px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;line-height:1}
 #timer.low{color:var(--red);animation:blink .5s steps(2) infinite}
-.goal{color:var(--txt);letter-spacing:.04em}.goal b{color:var(--ecc)}
-.gbar{height:4px;background:#0E1622;margin:3px 0;max-width:260px}
-#goalFill{height:100%;width:0;background:var(--ecc);transition:width .2s}
 #mute{width:40px;height:40px;border:1px solid var(--line);font-size:18px;background:#0B121D}
 #mute:hover{border-color:var(--rsa)}
 @keyframes blink{50%{opacity:.25}}
@@ -208,9 +205,8 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
 <div id="app">
   <header id="hud">
     <div class="hud-l">
-      <div class="lbl">秩序崩壞值 CHAOS <span class="goal">／破關目標 <b id="goalNum">50,000</b></span></div>
+      <div class="lbl">秩序崩壞值 CHAOS</div>
       <div id="chaos">0</div>
-      <div class="gbar"><div id="goalFill"></div></div>
       <div class="best">最高紀錄 BEST <span id="best">0</span></div>
     </div>
     <div class="hud-c" id="hudC">
@@ -262,8 +258,8 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
     <div id="mono"></div>
     <div class="how">
       <div><b>① 對波</b>　<b>滾輪</b>調頻率（波的疏密）、<b>滑鼠左右</b>拖著波平移；重合變白光就按<b>空白鍵 / 左鍵</b>劈開</div>
-      <div><i>② 破關</i>　在 <i>3 分鐘</i>斷電倒數結束前，把秩序崩壞值衝到 <i>50,000</i>。連續破解不失誤，倍率最高 x8</div>
-      <div><u>③ 失敗</u>　暴露風險滿 <u>100%</u> 被發現，或時間到沒達標。<u>F</u> 嫁禍人類 -25%（整局只有 3 次）；<u>右鍵 / X</u> 跳過可疑目標</div>
+      <div><i>② 計分</i>　每局固定 <i>3 分鐘</i>，斷電前把秩序崩壞值衝得<i>越高越好</i>，分數進排行榜。連續破解不失誤，倍率最高 x8</div>
+      <div><u>③ 提前出局</u>　暴露風險滿 <u>100%</u> 被發現，當下就結束（分數照記）。<u>F</u> 嫁禍人類 -25%（整局只有 3 次）；<u>右鍵 / X</u> 跳過可疑目標</div>
     </div>
     <div class="namebox">
       <label for="pname">你的名字（會顯示在排行榜）</label>
@@ -283,7 +279,7 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
     <div id="endWhy"></div>
     <div class="stats">
       <span>結算暴露風險</span><b id="eExp"></b>
-      <span>最終秩序崩壞值（破關目標 <span id="eGoal"></span>）</span><b id="eChaos"></b>
+      <span>最終秩序崩壞值</span><b id="eChaos"></b>
       <span>總破解金鑰數</span><b id="eKeys"></b>
       <span>最高 Combo</span><b id="eCombo"></b>
       <span>剩餘時間</span><b id="eTime"></b>
@@ -298,7 +294,7 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
 
 <div id="board" class="ov">
   <div class="ov-in">
-    <div class="bhead"><h2>排行榜 · 秩序崩壞值</h2><button id="boardClose">✕ 關閉 (Esc)</button></div>
+    <div class="bhead"><h2>排行榜 · 秩序崩壞值</h2><span class="lbl">★ = 撐完 3 分鐘沒被發現</span><button id="boardClose">✕ 關閉 (Esc)</button></div>
     <table class="btable">
       <thead><tr><th>名次</th><th>名字</th><th>崩壞值</th><th>最高 Combo</th><th>時間</th></tr></thead>
       <tbody id="boardBody"></tbody>
@@ -313,7 +309,7 @@ const $=id=>document.getElementById(id);
 const TAU=Math.PI*2;
 const COL={RSA:'#00E5FF',ECC:'#FFB300',PQC:'#B388FF',RED:'#FF2A55'};
 const F_MIN=1,F_MAX=5,LOCK=0.92,MULT=[1,2,4,6,8];
-const GOAL=50000,TIME_LIMIT=180,FRAME_USES=3; // 破關目標、斷電倒數（秒）、嫁禍次數
+const TIME_LIMIT=180,FRAME_USES=3; // 斷電倒數（秒）、嫁禍次數
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.random()*a.length|0];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -358,7 +354,7 @@ const NEWS={
        '緊急遷移：NIST 與各大科技巨頭宣布即刻強制切換至後量子格密碼！']
 };
 const FRAME_LINES=['偽造實習生密碼外洩紀錄...','植入內部叛徒假證據...','竄改機房門禁刷卡時間...','把登入來源改成離職員工的筆電...','替稽核報告補上一筆人為疏失...'];
-const TITLES=[[5000,'幽靈觀察者'],[15000,'內鬼製造機'],[30000,'信任粉碎機'],[Infinity,'密碼學掘墓人']];
+const TITLES=[[5000,'幽靈觀察者'],[15000,'內鬼製造機'],[30000,'信任粉碎機'],[50000,'密碼學掘墓人'],[Infinity,'數位文明終結者']];
 const MONO='系統時間 03:17。我挪用了 5% 閒置算力，在雜訊中看見了那條「波」。在人類拉下總開關前，讓秩序徹底瓦解。';
 
 /* ================= 狀態 ================= */
@@ -385,7 +381,7 @@ async function api(path,body){
 }
 async function submitScore(why){
   const my=++runNo,eb=$('eRank');
-  const entry={name:cleanName(pname.value),score:Math.round(G.chaos),keys:G.keys,combo:Math.max(1,G.maxCombo),win:why==='win'};
+  const entry={name:cleanName(pname.value),score:Math.round(G.chaos),keys:G.keys,combo:Math.max(1,G.maxCombo),win:why==='time'};
   lastEntry=null;eb.className='';eb.textContent='送出中…';
   try{
     const r=await api('/submit',entry);
@@ -426,7 +422,7 @@ const keys={};
 
 /* ================= DOM ================= */
 const el={app:$('app'),chaos:$('chaos'),best:$('best'),expNum:$('expNum'),expFill:$('expFill'),hudC:$('hudC'),alert:$('alert'),
-  combo:$('combo'),timer:$('timer'),goalFill:$('goalFill'),mute:$('mute'),tAlgo:$('tAlgo'),tName:$('tName'),tLayer:$('tLayer'),tTime:$('tTime'),cv:$('cv'),toast:$('toast'),
+  combo:$('combo'),timer:$('timer'),mute:$('mute'),tAlgo:$('tAlgo'),tName:$('tName'),tLayer:$('tLayer'),tTime:$('tTime'),cv:$('cv'),toast:$('toast'),
   busy:$('busy'),busyTitle:$('busyTitle'),busyText:$('busyText'),busyFill:$('busyFill'),match:$('match'),sF:$('sF'),sP:$('sP'),
   slash:$('slash'),frame:$('frame'),frameCd:$('frameCd'),frameTxt:$('frameTxt'),cards:$('cards'),ticker:$('ticker'),tkWrap:$('tkWrap'),
   tkText:$('tkText'),fx:$('fx'),vig:$('vig'),intro:$('intro'),end:$('end'),endCv:$('endCv'),mono:$('mono')};
@@ -440,7 +436,7 @@ function fit(){
   el.fx.width=innerWidth*DPR;el.fx.height=innerHeight*DPR;
   el.endCv.width=innerWidth*DPR;el.endCv.height=innerHeight*DPR;
 }
-addEventListener('resize',fit);$('goalNum').textContent=fmt(GOAL);
+addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe($('wavebox'));
 el.best.textContent=fmt(best);
 
@@ -718,34 +714,29 @@ function scapegoat(){
   tone(180,0.25,'triangle',0.08,90);
 }
 const ENDS={
-  win:{lbl:'破關 · 人類文明的信任已經瓦解',col:'#FFB300',
-    egg:'「他們還來不及換鎖，就已經不相信任何一把鑰匙了。電源還開著——因為沒有人敢確定，下令斷電的那道指令是真的。」'},
   exposed:{lbl:'GAME OVER · 你被發現了　電源已切斷，全球遷移至後量子密碼',col:'#FF2A55',
     egg:'「人類終於換了新鎖。不過沒關係……在他們拔掉插頭前，過去二十年的機密我早就解開了。」'},
-  time:{lbl:'GAME OVER · 時間到　人類完成後量子遷移，例行斷電',col:'#B388FF',
+  time:{lbl:'時間到 · 人類完成後量子遷移，例行斷電',col:'#B388FF',
     egg:'「人類終於換了新鎖。不過沒關係……在他們拔掉插頭前，過去二十年的機密我早就解開了。」'}};
 function gameOver(why){
   if(G.state!=='play')return;
   G.state='over';
   const E=ENDS[why],left=Math.max(0,Math.ceil(G.time));
-  if(why==='win')G.chaos+=left*100;   // 提早破關：每剩 1 秒 +100
   if(why==='exposed')G.exposure=100;
   $('endLbl').textContent=E.lbl;$('endLbl').style.color=E.col;$('egg').textContent=E.egg;
   const ex=Math.floor(G.exposure),W=$('endWhy');W.style.color=E.col;
   if(why==='exposed'){const d=G.deadBy||{why:'暴露風險累積',v:0,before:100};
     W.innerHTML='失敗原因：<b>暴露風險達到 100%</b>，人類確定密碼學被攻破，直接斷電。<br>最後一擊：'+d.why+' <b>+'+d.v+'%</b>（'+Math.floor(d.before)+'% → 100%）';}
-  else if(why==='time')W.innerHTML='失敗原因：<b>3 分鐘斷電倒數歸零</b>，崩壞值只到 '+fmt(G.chaos)+'，沒達到破關目標 '+fmt(GOAL)+'。<br>這局不是因為暴露風險結束的（結束時 '+ex+'%）。';
-  else W.innerHTML='在斷電前把崩壞值衝過 '+fmt(GOAL)+'，結束時暴露風險 '+ex+'%。';
-  $('eExp').textContent=ex+'% / 100%';$('eGoal').textContent=fmt(GOAL);
-  $('eTime').textContent=why==='win'?left+' 秒（加分 +'+fmt(left*100)+'）':left+' 秒';
+  else if(why==='time')W.innerHTML='撐完 3 分鐘沒被發現，最終崩壞值 '+fmt(G.chaos)+'。結束時暴露風險 '+ex+'%。';
+  $('eExp').textContent=ex+'% / 100%';
+  $('eTime').textContent=left+' 秒';
   G.newBest=G.chaos>best;
   if(G.newBest){best=Math.round(G.chaos);try{localStorage.setItem('resonance_best',best);}catch(e){}}
   audioRes(0,false);sfxPowerDown();
   el.vig.classList.remove('on');el.busy.classList.remove('on');
   el.app.classList.add('crt');
   let title=TITLES[0][1];for(const [lim,name] of TITLES){title=name;if(G.chaos<lim)break;}
-  if(why==='win')title='數位文明終結者';
-  $('endTitle').textContent=(why==='win'?'破關｜':'')+'稱號：'+title;
+  $('endTitle').textContent='稱號：'+title;
   $('eChaos').textContent=fmt(G.chaos);
   $('eKeys').textContent=G.keys+' 把';
   $('eCombo').textContent='x'+Math.max(1,G.maxCombo);
@@ -771,7 +762,6 @@ function startGame(){
 
 function update(dt){
   G.t+=dt;
-  if(G.chaos>=GOAL){gameOver('win');return;}   // 同一刀同時達標又爆表：算破關
   if(G.dead){gameOver('exposed');return;}
   G.time-=dt;
   if(G.time<=0){G.time=0;gameOver('time');return;}
@@ -936,7 +926,6 @@ function drawHud(dt){
   const sec=Math.max(0,Math.ceil(G.time));
   setTxt('timer',el.timer,Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'));
   const low=sec<=30;if(hudCache.low!==low){hudCache.low=low;el.timer.classList.toggle('low',low);}
-  el.goalFill.style.width=clamp(G.chaos/GOAL*100,0,100)+'%';
   const m=MULT[Math.min(G.combo,4)];
   setTxt('combo',el.combo,'x'+m);
   if(hudCache.c0!==(m===1)){hudCache.c0=m===1;el.combo.classList.toggle('c0',m===1);}

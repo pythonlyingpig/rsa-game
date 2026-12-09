@@ -156,8 +156,8 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
 #board{z-index:40;background:rgba(0,0,0,.92);align-items:flex-start}
 #board .ov-in{background:var(--panel);border:1px solid var(--line);padding:clamp(16px,3vw,28px);margin:auto}
 .bhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.bhead h2{font-size:clamp(20px,3.4vw,28px);color:#fff;letter-spacing:.08em}
-#boardClose{padding:6px 12px;border:1px solid var(--line);color:var(--txt);font-size:13px}
+.bhead h2{font-size:clamp(18px,3.4vw,28px);color:#fff;letter-spacing:.08em;white-space:nowrap}
+#boardClose{margin-left:auto;white-space:nowrap;padding:6px 12px;border:1px solid var(--line);color:var(--txt);font-size:13px}
 #boardClose:hover{border-color:var(--red);color:#fff}
 .btable{width:100%;border-collapse:collapse;font-size:clamp(12px,1.7vw,15px)}
 .btable th,.btable td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -166,7 +166,7 @@ h1 small{display:block;font-size:.42em;color:var(--rsa);letter-spacing:.3em;marg
 .btable td:nth-child(3){font-variant-numeric:tabular-nums;color:var(--ecc)}
 .btable tr.me td{background:rgba(0,229,255,.12);font-weight:700}
 .btable tr.empty td{text-align:center;color:var(--dim);padding:26px;white-space:normal}
-@media (max-width:560px){.btable th:nth-child(5),.btable td:nth-child(5){display:none}.big.alt{margin-left:0}}
+@media (max-width:560px){.bhead{flex-wrap:wrap}.bhead .lbl{order:3;flex-basis:100%}.btable th:nth-child(5),.btable td:nth-child(5){display:none}.big.alt{margin-left:0}}
 #end{background:#020106}
 #endCv{position:absolute;inset:0;width:100%;height:100%}
 #end .ov-in{background:rgba(5,3,12,.82);border:1px solid rgba(179,136,255,.4);padding:clamp(18px,4vw,36px);animation:fadein 1.2s ease-out}
@@ -742,7 +742,7 @@ function gameOver(why){
   $('eCombo').textContent='x'+Math.max(1,G.maxCombo);
   const eb=$('eBest');eb.textContent=G.newBest?'★ 新紀錄 '+fmt(best):'未打破（'+fmt(best)+'）';eb.className=G.newBest?'rec':'';
   submitScore(why);
-  setTimeout(()=>{el.end.classList.add('on');el.best.textContent=fmt(best);},950);
+  setTimeout(()=>{el.end.classList.add('on');G.endAt=performance.now();el.best.textContent=fmt(best);},950);
 }
 function startGame(){
   if(!nameOk()){syncName();if(!cleanName(pname.value))$('nameErr').textContent='先輸入名字才能開始';
@@ -1020,7 +1020,7 @@ addEventListener('keydown',ev=>{
   if(boardEl.classList.contains('on')){if(ev.code==='Escape')closeBoard();return;}
   if(ev.target===pname){if(ev.code==='Enter'&&!ev.repeat&&!ev.isComposing)startGame();return;}
   if(ev.code==='Space'||ev.code.startsWith('Arrow'))ev.preventDefault();
-  if(G.state!=='play'){if((ev.code==='Enter'||ev.code==='Space')&&!ev.repeat){if(G.state==='intro'||el.end.classList.contains('on'))startGame();}return;}
+  if(G.state!=='play'){if((ev.code==='Enter'||ev.code==='Space')&&!ev.repeat){if(G.state==='intro'||(el.end.classList.contains('on')&&performance.now()-G.endAt>1500))startGame();}return;}
   keys[ev.code]=true;
   if(ev.repeat)return;
   if(ev.code==='Space')slash();
